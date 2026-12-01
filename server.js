@@ -57,10 +57,13 @@ async function askGemini(message, tone, lang) {
         contents: [{ role: "user", parts: [{ text: message }] }],
       }),
     }
-  );
-  if (!r.ok) throw new Error("Gemini error " + r.status);
-  const data = await r.json();
-  return data.candidates[0].content.parts[0].text.trim();
+  );if (!r.ok) { console.log("Gemini error", r.status, await r.text()); throw new Error("Gemini error " + r.status); }
+const data = await r.json();
+const parts = data?.candidates?.[0]?.content?.parts || [];
+const text = parts.map(p => p.text || "").join("").trim();
+if (!text) { console.log("Gemini empty", JSON.stringify(data).slice(0, 500)); throw new Error("Gemini empty"); }
+return text;
+  
 }
 
 async function askGroq(message, tone, lang) {
