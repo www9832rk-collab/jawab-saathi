@@ -1,0 +1,11 @@
+{
+  "name": "Jawab Saathi",
+  "short_name": "Jawab Saathi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f1ee",
+  "theme_color": "#a8324f",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

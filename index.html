@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a8324f">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Jawab Saathi</title>
+<style>
+:root{--bg:#f6f1ee;--card:#fffdfb;--ink:#2a1f24;--mute:#7a6a70;--line:#e6dbd6;--accent:#a8324f;--accent-ink:#fff;--chip:#f0e4e0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1418;--card:#261c21;--ink:#f3e9ec;--mute:#b3a1a8;--line:#3a2d34;--accent:#e0698a;--accent-ink:#1b1418;--chip:#33262d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Devanagari","Noto Sans Arabic",sans-serif;line-height:1.55}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+[hidden]{display:none!important}
+h1{font-size:1.7rem;margin:4px 0 2px}
+.sub{color:var(--mute);margin:0 0 18px}
+textarea{width:100%;min-height:110px;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;resize:vertical}
+textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tone{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.tone button{border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:7px 14px;border-radius:99px;font:inherit;font-size:.9rem;cursor:pointer}
+.tone button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.go{width:100%;padding:14px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer}
+.go:disabled{opacity:.6}
+.res{margin-top:22px;display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{font-size:.95rem;margin:0 0 6px;color:var(--mute);font-weight:600}
+.card p{margin:0 0 10px;font-size:1.05rem;white-space:pre-wrap}
+.card p.mute{color:var(--mute);font-style:italic;margin:0}
+.copy{border:1px solid var(--accent);color:var(--accent);background:transparent;padding:6px 14px;border-radius:99px;font:inherit;font-size:.88rem;cursor:pointer}
+.note{margin-top:22px;font-size:.85rem;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+.link{background:none;border:0;color:var(--accent);font:inherit;font-size:.88rem;padding:0;margin-top:8px;cursor:pointer;text-decoration:underline}
+.countries{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.countries button{display:flex;align-items:center;gap:10px;text-align:start;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px;border-radius:14px;font:inherit;cursor:pointer}
+.countries .flag{font-size:1.5rem}
+</style>
+</head>
+<body>
+<main>
+<section id="setup" hidden>
+<h1>Which country are you from?</h1>
+<p class="sub">We'll set up the app in your language.</p>
+<div class="countries" id="countries"></div>
+</section>
+
+<section id="app" hidden>
+<h1>Jawab Saathi</h1>
+<p class="sub" id="sub"></p>
+<textarea id="msg" maxlength="500"></textarea>
+<div class="tone" id="tone">
+<button aria-pressed="true" data-t="friendly" id="t1"></button>
+<button aria-pressed="false" data-t="funny" id="t2"></button>
+<button aria-pressed="false" data-t="caring" id="t3"></button>
+</div>
+<button class="go" id="go"></button>
+<section class="res" id="res" aria-live="polite"></section>
+<p class="note"><span id="note"></span><br><button class="link" id="change"></button></p>
+</section>
+</main>
+<script>
+var COUNTRIES=[
+["India","🇮🇳","hinglish"],["Pakistan","🇵🇰","hinglish"],["Bangladesh","🇧🇩","en"],["Nepal","🇳🇵","ne"],
+["USA","🇺🇸","en"],["UK","🇬🇧","en"],["Canada","🇨🇦","en"],["Australia","🇦🇺","en"],
+["UAE","🇦🇪","ar"],["Saudi Arabia","🇸🇦","ar"],["Egypt","🇪🇬","ar"],["Spain","🇪🇸","es"],
+["Mexico","🇲🇽","es"],["Brazil","🇧🇷","pt"],["France","🇫🇷","fr"],["Indonesia","🇮🇩","id"],["Russia","🇷🇺","ru"],["Vietnam","🇻🇳","vi"],
+["Philippines","🇵🇭","fil"],["Singapore","🇸🇬","en"],["Thailand","🇹🇭","th"],
+["Other / Aur koi","🌍","en"]];
+
+var S={
+hinglish:{sub:"Uska message daalo, kai AI se jawab pao.",ph:"Ladki ka message yahan paste karo… jaise: Aaj din bahut thaka dene wala tha",t1:"Dostana",t2:"Mazedaar",t3:"Parwah wala",go:"Jawab lao",thinking:"Soch raha hai…",wait:"AI se jawab aa rahe hain. Pehli baar 30-60 second lag sakte hain.",empty:"Pehle ladki ka message daalo.",noai:"Koi AI chalu nahi hai. Server mein API key daalo.",noreply:"Is AI se jawab nahi aaya",srv:"Server se baat nahi ho paayi. Thodi der baad dobara try karo.",copy:"Copy karo",copied:"Copy ho gaya",note:"Jawab sirf sujhav hain. Bhejne se pehle apne hisaab se badal lo, aur hamesha izzat aur imaandaari se baat karo.",change:"Desh badlo"},
+en:{sub:"Paste her message, get replies from several AIs.",ph:"Paste her message here… for example: Today was such a tiring day",t1:"Friendly",t2:"Funny",t3:"Caring",go:"Get replies",thinking:"Thinking…",wait:"Replies are coming in. The first time can take 30-60 seconds.",empty:"Paste her message first.",noai:"No AI is active. Add an API key on the server.",noreply:"No reply from this AI",srv:"Couldn't reach the server. Please try again in a moment.",copy:"Copy",copied:"Copied",note:"Replies are only suggestions. Edit them before sending, and always be respectful and honest.",change:"Change country"},
+es:{sub:"Pega su mensaje y recibe respuestas de varias IA.",ph:"Pega aquí su mensaje… por ejemplo: Hoy fue un día agotador",t1:"Amistoso",t2:"Divertido",t3:"Atento",go:"Obtener respuestas",thinking:"Pensando…",wait:"Llegan las respuestas. La primera vez puede tardar 30-60 segundos.",empty:"Primero pega su mensaje.",noai:"Ninguna IA está activa. Agrega una clave API en el servidor.",noreply:"Esta IA no respondió",srv:"No se pudo conectar con el servidor. Inténtalo de nuevo en un momento.",copy:"Copiar",copied:"Copiado",note:"Las respuestas son solo sugerencias. Edítalas antes de enviarlas y sé siempre respetuoso y sincero.",change:"Cambiar país"},
+pt:{sub:"Cole a mensagem dela e receba respostas de várias IAs.",ph:"Cole aqui a mensagem dela… por exemplo: Hoje o dia foi cansativo demais",t1:"Amigável",t2:"Divertido",t3:"Carinhoso",go:"Ver respostas",thinking:"Pensando…",wait:"As respostas estão chegando. Na primeira vez pode levar de 30 a 60 segundos.",empty:"Cole primeiro a mensagem dela.",noai:"Nenhuma IA está ativa. Adicione uma chave de API no servidor.",noreply:"Esta IA não respondeu",srv:"Não foi possível falar com o servidor. Tente de novo daqui a pouco.",copy:"Copiar",copied:"Copiado",note:"As respostas são só sugestões. Edite antes de enviar e seja sempre respeitoso e sincero.",change:"Mudar país"},
+fr:{sub:"Colle son message et reçois des réponses de plusieurs IA.",ph:"Colle son message ici… par exemple : Aujourd'hui, la journée a été épuisante",t1:"Amical",t2:"Drôle",t3:"Attentionné",go:"Obtenir des réponses",thinking:"Réflexion…",wait:"Les réponses arrivent. La première fois, cela peut prendre 30 à 60 secondes.",empty:"Colle d'abord son message.",noai:"Aucune IA n'est active. Ajoute une clé API sur le serveur.",noreply:"Cette IA n'a pas répondu",srv:"Impossible de joindre le serveur. Réessaie dans un instant.",copy:"Copier",copied:"Copié",note:"Les réponses ne sont que des suggestions. Modifie-les avant d'envoyer et reste toujours respectueux et sincère.",change:"Changer de pays"},
+id:{sub:"Tempel pesannya, dapatkan balasan dari beberapa AI.",ph:"Tempel pesannya di sini… misalnya: Hari ini capek banget",t1:"Ramah",t2:"Lucu",t3:"Perhatian",go:"Dapatkan balasan",thinking:"Sedang berpikir…",wait:"Balasan sedang datang. Pertama kali bisa butuh 30-60 detik.",empty:"Tempel pesannya dulu.",noai:"Tidak ada AI yang aktif. Tambahkan kunci API di server.",noreply:"AI ini tidak membalas",srv:"Tidak bisa terhubung ke server. Coba lagi sebentar lagi.",copy:"Salin",copied:"Tersalin",note:"Balasan hanya saran. Ubah dulu sebelum mengirim, dan selalu bersikap sopan dan jujur.",change:"Ganti negara"},
+ar:{sub:"الصق رسالتها واحصل على ردود من عدة أنظمة ذكاء اصطناعي.",ph:"الصق رسالتها هنا… مثلاً: كان يومي مرهقاً جداً",t1:"ودّي",t2:"مرح",t3:"حنون",go:"احصل على الردود",thinking:"جارٍ التفكير…",wait:"الردود في الطريق. قد تستغرق أول مرة من 30 إلى 60 ثانية.",empty:"الصق رسالتها أولاً.",noai:"لا يوجد ذكاء اصطناعي نشط. أضف مفتاح API في الخادم.",noreply:"لم يصل رد من هذا الذكاء الاصطناعي",srv:"تعذر الاتصال بالخادم. حاول مرة أخرى بعد قليل.",copy:"نسخ",copied:"تم النسخ",note:"الردود مجرد اقتراحات. عدّلها قبل الإرسال وكن دائماً محترماً وصادقاً.",change:"تغيير البلد"},
+ru:{sub:"Вставь её сообщение и получи ответы от нескольких ИИ.",ph:"Вставь сюда её сообщение… например: Сегодня был такой утомительный день",t1:"Дружелюбно",t2:"Весело",t3:"Заботливо",go:"Получить ответы",thinking:"Думаю…",wait:"Ответы уже идут. В первый раз это может занять 30–60 секунд.",empty:"Сначала вставь её сообщение.",noai:"Ни один ИИ не активен. Добавь API-ключ на сервере.",noreply:"Этот ИИ не ответил",srv:"Не удалось связаться с сервером. Попробуй ещё раз через минуту.",copy:"Копировать",copied:"Скопировано",note:"Ответы — только подсказки. Измени их перед отправкой и всегда будь уважительным и честным.",change:"Сменить страну"},
+vi:{sub:"Dán tin nhắn của cô ấy và nhận câu trả lời từ nhiều AI.",ph:"Dán tin nhắn của cô ấy vào đây… ví dụ: Hôm nay mệt quá",t1:"Thân thiện",t2:"Hài hước",t3:"Quan tâm",go:"Lấy câu trả lời",thinking:"Đang suy nghĩ…",wait:"Câu trả lời đang đến. Lần đầu có thể mất 30-60 giây.",empty:"Hãy dán tin nhắn của cô ấy trước.",noai:"Chưa có AI nào hoạt động. Hãy thêm khóa API trên máy chủ.",noreply:"AI này không trả lời",srv:"Không kết nối được với máy chủ. Hãy thử lại sau ít phút.",copy:"Sao chép",copied:"Đã sao chép",note:"Các câu trả lời chỉ là gợi ý. Hãy chỉnh sửa trước khi gửi và luôn tôn trọng, chân thành.",change:"Đổi quốc gia"},
+th:{sub:"วางข้อความของเธอ แล้วรับคำตอบจาก AI หลายตัว",ph:"วางข้อความของเธอที่นี่… เช่น วันนี้เหนื่อยมากเลย",t1:"เป็นมิตร",t2:"ตลก",t3:"ใส่ใจ",go:"รับคำตอบ",thinking:"กำลังคิด…",wait:"คำตอบกำลังมา ครั้งแรกอาจใช้เวลา 30-60 วินาที",empty:"วางข้อความของเธอก่อน",noai:"ไม่มี AI ที่ทำงานอยู่ โปรดเพิ่มคีย์ API ในเซิร์ฟเวอร์",noreply:"AI ตัวนี้ไม่ตอบกลับ",srv:"เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ โปรดลองใหม่อีกครั้งในอีกสักครู่",copy:"คัดลอก",copied:"คัดลอกแล้ว",note:"คำตอบเป็นเพียงข้อเสนอแนะ แก้ไขก่อนส่ง และให้เกียรติและจริงใจเสมอ",change:"เปลี่ยนประเทศ"},
+ne:{sub:"उसको सन्देश टाँस्नुहोस् र धेरै AI बाट जवाफ पाउनुहोस्।",ph:"उसको सन्देश यहाँ टाँस्नुहोस्… जस्तै: आज दिन धेरै थकाइलाग्दो थियो",t1:"मित्रवत्",t2:"रमाइलो",t3:"ख्याल गर्ने",go:"जवाफ ल्याउनुहोस्",thinking:"सोच्दै छ…",wait:"जवाफ आउँदैछन्। पहिलो पटक ३०-६० सेकेन्ड लाग्न सक्छ।",empty:"पहिले उसको सन्देश टाँस्नुहोस्।",noai:"कुनै AI चालू छैन। सर्भरमा API key राख्नुहोस्।",noreply:"यो AI ले जवाफ दिएन",srv:"सर्भरसँग सम्पर्क हुन सकेन। केही बेरपछि फेरि प्रयास गर्नुहोस्।",copy:"कपी गर्नुहोस्",copied:"कपी भयो",note:"जवाफहरू सुझाव मात्र हुन्। पठाउनु अघि आफ्नो अनुसार परिवर्तन गर्नुहोस्, र सधैं आदर र इमानदारीसाथ कुरा गर्नुहोस्।",change:"देश बदल्नुहोस्"},
+fil:{sub:"I-paste ang mensahe niya at kumuha ng sagot mula sa ilang AI.",ph:"I-paste dito ang mensahe niya… halimbawa: Ang pagod ng araw ko ngayon",t1:"Palakaibigan",t2:"Nakakatawa",t3:"Maalaga",go:"Kumuha ng sagot",thinking:"Nag-iisip…",wait:"Dumarating na ang mga sagot. Sa unang beses, maaaring abutin ng 30-60 segundo.",empty:"I-paste muna ang mensahe niya.",noai:"Walang aktibong AI. Magdagdag ng API key sa server.",noreply:"Walang sagot ang AI na ito",srv:"Hindi makakonekta sa server. Subukan ulit mamaya.",copy:"Kopyahin",copied:"Nakopya",note:"Mga mungkahi lang ang mga sagot. I-edit bago ipadala, at laging maging magalang at tapat.",change:"Palitan ang bansa"}
+};
+
+var $=function(id){return document.getElementById(id)};
+var tone="friendly",lang="en",T=S.en;
+
+function load(){try{return localStorage.getItem("js_lang")}catch(e){return null}}
+function save(v){try{localStorage.setItem("js_lang",v)}catch(e){}}
+function clear(){try{localStorage.removeItem("js_lang")}catch(e){}}
+
+function applyLang(l){
+lang=S[l]?l:"en";T=S[lang];
+document.documentElement.lang=lang==="hinglish"?"hi-Latn":lang;
+document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+$("sub").textContent=T.sub;$("msg").placeholder=T.ph;
+$("t1").textContent=T.t1;$("t2").textContent=T.t2;$("t3").textContent=T.t3;
+$("go").textContent=T.go;$("note").textContent=T.note;$("change").textContent=T.change;
+$("res").innerHTML="";
+$("setup").hidden=true;$("app").hidden=false;
+}
+function showSetup(){
+$("app").hidden=true;$("setup").hidden=false;
+document.documentElement.dir="ltr";
+}
+
+COUNTRIES.forEach(function(c){
+var b=document.createElement("button");
+var f=document.createElement("span");f.className="flag";f.textContent=c[1];
+var n=document.createElement("span");n.textContent=c[0];
+b.appendChild(f);b.appendChild(n);
+b.onclick=function(){save(c[2]);applyLang(c[2])};
+$("countries").appendChild(b);
+});
+$("change").onclick=function(){clear();showSetup()};
+
+$("tone").addEventListener("click",function(e){
+var b=e.target.closest("button");if(!b)return;
+tone=b.dataset.t;
+[].forEach.call(this.children,function(c){c.setAttribute("aria-pressed",c===b)});
+});
+
+function card(name,text,isMute,canCopy){
+var d=document.createElement("div");d.className="card";
+if(name){var h=document.createElement("h2");h.textContent=name;d.appendChild(h)}
+var p=document.createElement("p");p.textContent=text;if(isMute)p.className="mute";
+d.appendChild(p);
+if(canCopy){
+var b=document.createElement("button");b.className="copy";b.textContent=T.copy;
+b.onclick=function(){
+try{navigator.clipboard.writeText(text)}catch(e){}
+b.textContent=T.copied;
+setTimeout(function(){b.textContent=T.copy},1500);
+};
+d.appendChild(b);
+}
+return d;
+}
+
+$("go").addEventListener("click",function(){
+var go=this,res=$("res"),m=$("msg").value.trim();
+res.innerHTML="";
+if(!m){res.appendChild(card("",T.empty,true,false));return}
+go.disabled=true;go.textContent=T.thinking;
+res.appendChild(card("",T.wait,true,false));
+fetch("/api/reply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m,tone:tone,lang:lang})})
+.then(function(r){if(!r.ok)throw new Error("bad");return r.json()})
+.then(function(data){
+res.innerHTML="";
+if(!data.replies||!data.replies.length){res.appendChild(card("",T.noai,true,false));return}
+data.replies.forEach(function(x){
+res.appendChild(x.text?card(x.name,x.text,false,true):card(x.name,T.noreply,true,false));
+});
+})
+.catch(function(){res.innerHTML="";res.appendChild(card("",T.srv,true,false))})
+.finally(function(){go.disabled=false;go.textContent=T.go});
+});
+
+var saved=load();
+if(saved&&S[saved])applyLang(saved);else showSetup();
+</script>
+</body>
+</html>
